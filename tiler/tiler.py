@@ -127,8 +127,17 @@ class Tiler:
             if math.ceil(float(self.image.get_height() / scale)) % self.image.get_tile_height() != 0:
                 tile_number_height += 1
 
+            # Pre-scale the full image to this zoom level once, then crop tiles from it
+            if scale == 1:
+                scaled_level_image = pil_image
+            else:
+                scaled_level_image = pil_image.resize(
+                    (scale_level_width, scale_level_height), Image.LANCZOS
+                )
+
             for x in range(tile_number_width):
                 for y in range(tile_number_height):
+                    # Full-res coordinates for IIIF URL paths
                     tile_x: int = x * self.image.get_tile_width() * scale
                     tile_y: int = y * self.image.get_tile_height() * scale
                     scaled_tile_width: int = self.image.get_tile_width() * scale
@@ -169,17 +178,17 @@ class Tiler:
                     output_file: str = os.path.join(image_path, url)
                     os.makedirs(os.path.dirname(output_file), exist_ok=True)
 
-                    tile_image = pil_image.crop(
+                    # Crop from the pre-scaled image using scaled coordinates
+                    crop_x: int = x * self.image.get_tile_width()
+                    crop_y: int = y * self.image.get_tile_height()
+                    tile_image = scaled_level_image.crop(
                         (
-                            tile_x,
-                            tile_y,
-                            tile_x + scaled_tile_width,
-                            tile_y + scaled_tile_height
+                            crop_x,
+                            crop_y,
+                            crop_x + tiled_width_calculation,
+                            crop_y + tiled_height_calculation
                         )
                     )
-
-                    if tile_image.size[0] != tiled_width_calculation or tile_image.size[1] != tiled_height_calculation:
-                        tile_image = tile_image.resize((tiled_width_calculation, tiled_height_calculation))
 
                     try:
                         tile_image.save(output_file)
