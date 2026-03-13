@@ -78,9 +78,9 @@ class Tiler:
         Protected method to generate sizes specified in the ImageInfo file.
         :param image_path: String containing the path of the image to generate sizes from.
         """
+        # convert image array to PIL image once
+        image = Image.fromarray(self.image.get_image())
         for size in self.image.get_sizes():
-            # convert image array to PIL image
-            image = Image.fromarray(self.image.get_image())
             # resize image using PIL
             self.image_format: str = self.image.get_image_format()
 
@@ -116,6 +116,9 @@ class Tiler:
         :raise: TypeError if value is wrong type in image object.
         :raise: IOError if a tile fails to write to disk.
         """
+        # convert image array to PIL image once for all scale levels
+        pil_image = Image.fromarray(self.image.get_image())
+
         for scale in self.image.get_scale_factors():
             scale_level_width: int = int(self.image.get_width() / scale)
             scale_level_height: int = int(self.image.get_height() / scale)
@@ -170,7 +173,7 @@ class Tiler:
                     output_file: str = os.path.join(image_path, url)
                     os.makedirs(os.path.dirname(output_file), exist_ok=True)
 
-                    tile_image = Image.fromarray(self.image.get_image()).crop(
+                    tile_image = pil_image.crop(
                         (
                             tile_x,
                             tile_y,
