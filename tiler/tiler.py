@@ -7,11 +7,9 @@
 Copyright © 2024 Bodleian Libraries
 """
 
-import imageio
 import json
 import logging.config
 import math
-import numpy
 import yaml
 import os
 
@@ -85,8 +83,6 @@ class Tiler:
             self.image_format: str = self.image.get_image_format()
 
             resized_image = image.resize((size.get("x"), size.get("y")))
-            # convert image back to numpy array
-            scaled_image: numpy.ndarray = numpy.asarray(resized_image)
 
             image_size: str = str(size.get("x")) + ","
             if self.version == VERSION3:
@@ -96,7 +92,7 @@ class Tiler:
             os.makedirs(os.path.dirname(output_file), exist_ok=True)
             log.debug(output_file)
 
-            imageio.v2.imwrite(output_file, scaled_image, self.image_format)
+            resized_image.save(output_file)
             if size.get("x") == self.image.get_width() and size.get("y") == self.image.get_height():
                 if self.version == VERSION3:
                     image_size = "max"
@@ -105,7 +101,7 @@ class Tiler:
 
                 output_file = os.path.join(image_path, "./full/", image_size + "/0/default" + self.image_format)
                 os.makedirs(os.path.dirname(output_file), exist_ok=True)
-                imageio.v2.imwrite(output_file, scaled_image, self.image_format)
+                resized_image.save(output_file)
 
     def _generate_scale_tiles(self, image_path: str):
         """
@@ -182,28 +178,11 @@ class Tiler:
                         )
                     )
 
-                    scaled_image: Optional[numpy.ndarray]
-
-                    if tile_image.size[0] == tiled_width_calculation and tile_image.size[1] == tiled_height_calculation:
-                        scaled_image = numpy.asarray(tile_image)
-                    elif tiled_width_calculation > 3 and tiled_height_calculation > 3:
-                        try:
-                            # resize image using PIL
-                            resized_image = tile_image.resize((tiled_width_calculation, tiled_height_calculation))
-                            # convert image back to numpy array
-                            scaled_image: numpy.ndarray = numpy.asarray(resized_image)
-                        except (KeyError, ValueError, TypeError)as error:
-                            log.error("Tile: s% (width: s%, height: s%)", output_file, scaled_tile_width, scaled_tile_height)
-                            log.error("Tile Image: width: s% height: s%", tile_image.size[0], tile_image.size[1])
-                            log.error("Calculated with: s% height: s%", tiled_width_calculation, tiled_height_calculation)
-                            raise error
-                    else:
-                        # create an image don't know why we need to do this, it's not documented at all
-                        resized_image = tile_image.resize((tiled_width_calculation, tiled_height_calculation))
-                        scaled_image: numpy.ndarray = numpy.asarray(resized_image)
+                    if tile_image.size[0] != tiled_width_calculation or tile_image.size[1] != tiled_height_calculation:
+                        tile_image = tile_image.resize((tiled_width_calculation, tiled_height_calculation))
 
                     try:
-                        imageio.v2.imwrite(output_file, scaled_image, self.image_format)
+                        tile_image.save(output_file)
                     except IOError as error:
                         log.error("Failed to write s%", output_file)
                         raise error
